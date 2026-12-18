@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MJ_Birthday_Edition.uasset — Terminal</title>
+  <!-- Fuente monoespaciada elegante -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            mocha: {
+              crust: '#11111b',
+              mantle: '#181825',
+              base: '#1e1e2e',
+              surface0: '#313244',
+              surface1: '#45475a',
+              text: '#cdd6f4',
+              subtext: '#a6adc8',
+              rosewater: '#f5e0dc',
+              pink: '#f5c2e7',
+              mauve: '#cba6f7',
+              red: '#f38ba8',
+              peach: '#fab387',
+              yellow: '#f9e2af',
+              green: '#a6e3a1',
+              sky: '#89dceb',
+              blue: '#89b4fa',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: #11111b;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(203, 166, 247, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(245, 194, 231, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(137, 220, 235, 0.10), transparent 45%);
+      color: #cdd6f4;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Brillo suave pastel en la ventana de la terminal */
+    .terminal-window {
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.55),
+        0 0 35px rgba(203, 166, 247, 0.14),
+        0 0 15px rgba(245, 194, 231, 0.08);
+    }
+
+    /* Barra de desplazamiento personalizada */
+    .terminal-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .terminal-scroll::-webkit-scrollbar-track {
+      background: #181825;
+    }
+    .terminal-scroll::-webkit-scrollbar-thumb {
+      background: #45475a;
+      border-radius: 9999px;
+    }
+    .terminal-scroll::-webkit-scrollbar-thumb:hover {
+      background: #cba6f7;
+    }
+
+    /* Animación de entrada para cada bloque de salida */
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .line-animate {
+      animation: fadeSlideIn 0.22s ease-out forwards;
+    }
+
+    /* Cursor parpadeante decorativo */
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .cursor-blink {
+      animation: blink 1s step-end infinite;
+    }
+
+    /* Botones rápidos (chips) */
+    .cmd-chip {
+      transition: all 0.18s ease;
+    }
+    .cmd-chip:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(203, 166, 247, 0.2);
+    }
+    .cmd-chip:active {
+      transform: scale(0.96);
+    }
+
+    /* Canvas de confeti encima de todo sin bloquear clics */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- Lienzo para confeti pastel -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Contenedor principal -->
+  <main class="w-full max-w-4xl flex flex-col gap-3">
+
+    <!-- Ventana de la Terminal -->
+    <section
+      id="terminal-container"
+      class="terminal-window w-full bg-mocha-base/95 backdrop-blur-md border border-mocha-surface1/80 rounded-2xl overflow-hidden flex flex-col"
+      style="height: min(74vh, 620px);"
+    >
+      <!-- Barra superior estilo macOS / editor pastel -->
+      <header class="bg-mocha-mantle px-4 py-3 border-b border-mocha-surface0 flex items-center justify-between select-none">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-mocha-red/90 inline-block shadow-sm"></span>
+          <span class="w-3 h-3 rounded-full bg-mocha-yellow/90 inline-block shadow-sm"></span>
+          <span class="w-3 h-3 rounded-full bg-mocha-green/90 inline-block shadow-sm"></span>
+        </div>
+
+        <div class="text-xs sm:text-sm text-mocha-subtext font-medium truncate px-2">
+          <span class="text-mocha-mauve">MJ_Birthday_Edition</span><span class="text-mocha-pink">.uasset</span>
+          <span class="hidden sm:inline text-mocha-surface1"> — bash (Unreal 5.4)</span>
+        </div>
+
+        <button
+          id="sound-toggle"
+          type="button"
+          title="Activar/desactivar sonido sutil de teclas"
+          class="text-xs px-2.5 py-1 rounded-lg bg-mocha-surface0/70 hover:bg-mocha-surface1 text-mocha-subtext hover:text-mocha-pink transition flex items-center gap-1.5"
+        >
+          <span id="sound-icon">🔇</span>
+          <span class="hidden sm:inline" id="sound-label">Audio off</span>
+        </button>
+      </header>
+
+      <!-- Área de salida de la consola -->
+      <div
+        id="terminal-output"
+        class="terminal-scroll flex-1 overflow-y-auto p-4 sm:p-5 text-xs sm:text-sm leading-relaxed space-y-3"
+      >
+        <!-- El contenido inicial se inyecta con JS -->
+      </div>
+
+      <!-- Barra de entrada (prompt) -->
+      <form
+        id="terminal-form"
+        class="bg-mocha-mantle/90 border-t border-mocha-surface0 px-4 py-3 flex items-center gap-2"
+        autocomplete="off"
+      >
+        <label for="terminal-input" class="shrink-0 font-bold select-none text-xs sm:text-sm">
+          <span class="text-mocha-green">mj@unreal</span><span class="text-mocha-subtext">:</span><span class="text-mocha-mauve">~</span><span class="text-mocha-pink">$</span>
+        </label>
+        <input
+          id="terminal-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="none"
+          placeholder="Escribe un comando (ej: help)..."
+          class="w-full bg-transparent border-none outline-none text-mocha-text placeholder-mocha-surface1 text-xs sm:text-sm caret-mocha-pink"
+        />
+        <button
+          type="submit"
+          class="shrink-0 sm:hidden px-3 py-1 rounded-lg bg-mocha-mauve/20 border border-mocha-mauve/40 text-mocha-mauve text-xs font-semibold active:scale-95 transition"
+        >
+          Enter
+        </button>
+      </form>
+    </section>
+
+    <!-- Chips / Botones rápidos discretos (ideal para móvil) -->
+    <nav
+      aria-label="Comandos rápidos"
+      class="w-full flex flex-wrap items-center justify-center gap-2 pt-1"
+    >
+      <span class="text-[11px] text-mocha-subtext/80 mr-1 hidden sm:inline">Atajos:</span>
+      <button type="button" data-cmd="help" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface1 text-mocha-sky hover:border-mocha-sky/60">help</button>
+      <button type="button" data-cmd="perfil" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface1 text-mocha-mauve hover:border-mocha-mauve/60">perfil</button>
+      <button type="button" data-cmd="apodos" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface1 text-mocha-peach hover:border-mocha-peach/60">apodos</button>
+      <button type="button" data-cmd="juegos" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface1 text-mocha-blue hover:border-mocha-blue/60">juegos</button>
+      <button type="button" data-cmd="pastel" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface1 text-mocha-yellow hover:border-mocha-yellow/60">pastel</button>
+      <button type="button" data-cmd="gracias" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface1 text-mocha-green hover:border-mocha-green/60">gracias</button>
+      <button type="button" data-cmd="resiliencia" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface1 text-mocha-rosewater hover:border-mocha-rosewater/60">resiliencia</button>
+      <button type="button" data-cmd="carta" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-pink/15 border border-mocha-pink/50 text-mocha-pink font-semibold hover:bg-mocha-pink/25">carta ✨</button>
+      <button type="button" data-cmd="clear" class="cmd-chip px-3 py-1.5 rounded-xl text-xs bg-mocha-mantle border border-mocha-surface0 text-mocha-subtext hover:border-mocha-surface1">clear</button>
+    </nav>
+
+    <p class="text-center text-[11px] text-mocha-subtext/60 pb-2">
+      Consejo: usa las flechas ↑ / ↓ para navegar el historial de comandos.
+    </p>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. REFERENCIAS Y ESTADO
+    // =========================================================================
+    const terminalContainer = document.getElementById('terminal-container');
+    const outputEl = document.getElementById('terminal-output');
+    const formEl = document.getElementById('terminal-form');
+    const inputEl = document.getElementById('terminal-input');
+    const soundToggleBtn = document.getElementById('sound-toggle');
+    const soundIconEl = document.getElementById('sound-icon');
+    const soundLabelEl = document.getElementById('sound-label');
+
+    // Historial de comandos
+    const commandHistory = [];
+    let historyIndex = -1;
+
+    // Estado de sonido sutil (Web Audio API, sin archivos externos)
+    let soundEnabled = false;
+    let audioCtx = null;
+
+    function playBeep(freq = 520, duration = 0.045, volume = 0.03) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Silencioso si el navegador bloquea AudioContext
+      }
+    }
+
+    function playCelebrationChime() {
+      if (!soundEnabled) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // Do, Mi, Sol, Do
+      notes.forEach((n, idx) => {
+        setTimeout(() => playBeep(n, 0.18, 0.035), idx * 90);
+      });
+    }
+
+    soundToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      soundIconEl.textContent = soundEnabled ? '🔊' : '🔇';
+      soundLabelEl.textContent = soundEnabled ? 'Audio on' : 'Audio off';
+      if (soundEnabled) {
+        playBeep(660, 0.08, 0.035);
+      }
+    });
+
+    // Enfocar input al hacer clic en la terminal (sin molestar si se selecciona texto)
+    terminalContainer.addEventListener('click', () => {
+      const selection = window.getSelection();
+      if (!selection || selection.toString().length === 0) {
+        inputEl.focus();
+      }
+    });
+
+    // =========================================================================
+    // 2. SISTEMA DE CONFETI PASTEL (Canvas HTML5)
+    // =========================================================================
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiAnimId = null;
+    const pastelColors = ['#f5c2e7', '#cba6f7', '#a6e3a1', '#fab387', '#89dceb', '#f9e2af', '#f38ba8'];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 90) {
+      for (let i = 0; i < count; i++) {
+        const fromLeft = i % 2 === 0;
+        confettiParticles.push({
+          x: fromLeft ? Math.random() * canvas.width * 0.35 : canvas.width * 0.65 + Math.random() * canvas.width * 0.35,
+          y: -15 - Math.random() * 60,
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: 2.2 + Math.random() * 3.8,
+          size: 5 + Math.random() * 6,
+          color: pastelColors[Math.floor(Math.random() * pastelColors.length)],
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 8,
+          opacity: 1,
+          shape: Math.random() > 0.4 ? 'rect' : 'circle',
+        });
+      }
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      confettiParticles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.04; // gravedad suave
+        p.rotation += p.rotationSpeed;
+        if (p.y > canvas.height * 0.78) {
+          p.opacity -= 0.02;
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'rect') {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      confettiParticles = confettiParticles.filter((p) => p.opacity > 0 && p.y < canvas.height + 30);
+
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILIDADES DE SALIDA
+    // =========================================================================
+    function scrollToBottom() {
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function appendBlock(htmlContent) {
+      const block = document.createElement('div');
+      block.className = 'line-animate';
+      block.innerHTML = htmlContent;
+      outputEl.appendChild(block);
+      scrollToBottom();
+    }
+
+    function appendPromptLine(cmdText) {
+      appendBlock(`
+        <div class="flex items-start gap-2 pt-1">
+          <span class="shrink-0 font-bold select-none">
+            <span class="text-mocha-green">mj@unreal</span><span class="text-mocha-subtext">:</span><span class="text-mocha-mauve">~</span><span class="text-mocha-pink">$</span>
+          </span>
+          <span class="text-mocha-text break-all">${escapeHtml(cmdText)}</span>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 4. DEFINICIÓN DE COMANDOS
+    // =========================================================================
+    const commands = {
+      help: () => {
+        appendBlock(`
+          <div class="bg-mocha-mantle/70 border border-mocha-surface0 rounded-xl p-3.5 sm:p-4 space-y-2">
+            <div class="text-mocha-pink font-bold mb-2">✦ Comandos disponibles:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-y-1.5 gap-x-3 text-xs sm:text-sm">
+              <span class="text-mocha-mauve font-semibold">perfil</span>
+              <span class="text-mocha-subtext">Carga la ficha de personaje de MJ.</span>
+
+              <span class="text-mocha-peach font-semibold">apodos</span>
+              <span class="text-mocha-subtext">Consulta los alias registrados en el sistema.</span>
+
+              <span class="text-mocha-blue font-semibold">juegos</span>
+              <span class="text-mocha-subtext">Analiza los videojuegos y assets favoritos.</span>
+
+              <span class="text-mocha-yellow font-semibold">pastel</span>
+              <span class="text-mocha-subtext">Renderiza el pastel de cumpleaños en ASCII + confeti.</span>
+
+              <span class="text-mocha-green font-semibold">gracias</span>
+              <span class="text-mocha-subtext">Mensaje especial de agradecimiento.</span>
+
+              <span class="text-mocha-rosewater font-semibold">resiliencia</span>
+              <span class="text-mocha-subtext">Un recordatorio sobre tu fuerza.</span>
+
+              <span class="text-mocha-pink font-semibold">carta</span>
+              <span class="text-mocha-subtext">Abre la carta principal de cumpleaños (¡con confeti!).</span>
+
+              <span class="text-mocha-sky font-semibold">clear</span>
+              <span class="text-mocha-subtext">Limpia la pantalla de la terminal.</span>
+            </div>
+            <div class="pt-2 mt-2 border-t border-mocha-surface0/70 text-[11px] text-mocha-subtext italic">
+              Pista: también hay un comando secreto... <span class="text-mocha-mauve">npc</span> ;)
+            </div>
+          </div>
+        `);
+      },
+
+      perfil: () => {
+        appendBlock(`
+          <div class="bg-mocha-mantle/80 border border-mocha-mauve/40 rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between border-b border-mocha-surface0 pb-2 mb-2">
+              <span class="text-mocha-mauve font-bold">⚔ Ficha de Personaje — Baldur's Gate Style</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-mocha-green/15 text-mocha-green border border-mocha-green/30">LVL +1</span>
+            </div>
+            <p><span class="text-mocha-pink font-semibold">Nombre:</span> María José</p>
+            <p><span class="text-mocha-sky font-semibold">Clase:</span> Arquitecta de Assets (Unreal Engine)</p>
+            <p><span class="text-mocha-green font-semibold">Alineamiento:</span> Auténtica &amp; Resiliente</p>
+            <p><span class="text-mocha-peach font-semibold">Rasgo especial:</span> Pasado emo desbloqueado, ahora en modo pastel.</p>
+            <p><span class="text-mocha-yellow font-semibold">Buff activo:</span> <span class="bg-mocha-yellow/10 text-mocha-yellow px-1.5 py-0.5 rounded">"Amistad sin filtros (+100 confianza)"</span></p>
+          </div>
+        `);
+      },
+
+      apodos: () => {
+        appendBlock(`
+          <div class="bg-mocha-mantle/80 border border-mocha-peach/40 rounded-xl p-4 space-y-2.5">
+            <div class="text-mocha-peach font-bold mb-1">◈ Alias registrados en el servidor:</div>
+            <div class="pl-2 border-l-2 border-mocha-pink">
+              <span class="text-mocha-pink font-bold">MJ</span>
+              <span class="text-mocha-subtext"> → El clásico oficial.</span>
+            </div>
+            <div class="pl-2 border-l-2 border-mocha-green">
+              <span class="text-mocha-green font-bold">María Juana</span>
+              <span class="text-mocha-subtext"> → Nivel confianza desbloqueado.</span>
+            </div>
+            <div class="pl-2 border-l-2 border-mocha-mauve">
+              <span class="text-mocha-mauve font-bold">NPC</span>
+              <span class="text-mocha-subtext"> → En broma, porque aunque a veces parezca que tiras frases de script, en realidad eres el mejor personaje de este juego.</span>
+            </div>
+          </div>
+        `);
+      },
+
+      juegos: () => {
+        appendBlock(`
+          <div class="bg-mocha-mantle/80 border border-mocha-blue/40 rounded-xl p-4 space-y-3">
+            <div class="text-mocha-blue font-bold">🎮 Análisis de videojuegos &amp; engine favorito:</div>
+            <ul class="space-y-2.5 list-none">
+              <li class="pl-3 border-l-2 border-mocha-peach">
+                <strong class="text-mocha-peach">Overwatch:</strong> Que este nuevo año te toque un equipo que sí entre al punto y solo <span class="italic text-mocha-yellow">"Play of the Game"</span>.
+              </li>
+              <li class="pl-3 border-l-2 border-mocha-red">
+                <strong class="text-mocha-red">Baldur's Gate:</strong> Que siempre saques un <span class="text-mocha-yellow font-bold">20 natural</span> en las tiradas de la vida.
+              </li>
+              <li class="pl-3 border-l-2 border-mocha-sky">
+                <strong class="text-mocha-sky">Detroit: Become Human:</strong> Que el algoritmo de tu vida elija siempre el mejor final para ti <span class="text-mocha-subtext">(Software Instability: corazón enorme)</span>.
+              </li>
+              <li class="pl-3 border-l-2 border-mocha-pink">
+                <strong class="text-mocha-pink">Life is Strange:</strong> Que no necesites rebobinar el tiempo porque tu camino va en la dirección correcta.
+              </li>
+              <li class="pl-3 border-l-2 border-mocha-mauve">
+                <strong class="text-mocha-mauve">Unreal Engine:</strong> Ojalá este año renderices todos tus sueños sin bugs ni crashes.
+              </li>
+            </ul>
+          </div>
+        `);
+      },
+
+      pastel: () => {
+        launchConfetti(100);
+        playCelebrationChime();
+        appendBlock(`
+          <div class="bg-mocha-mantle/80 border border-mocha-yellow/40 rounded-xl p-4 text-center overflow-x-auto">
+            <pre class="inline-block text-left text-xs sm:text-sm leading-tight font-mono"><span class="text-mocha-yellow">         (   )   (   )</span>
+<span class="text-mocha-peach">         |   |   |   |</span>
+<span class="text-mocha-pink">      .-----------------.</span>
+<span class="text-mocha-pink">     (  *   *   *   *   * )</span>
+<span class="text-mocha-mauve">     |~~~~~~~~~~~~~~~~~~~|</span>
+<span class="text-mocha-sky">     |   </span><span class="text-mocha-text font-bold">FELIZ CUMPLE</span><span class="text-mocha-sky">    |</span>
+<span class="text-mocha-mauve">     |      </span><span class="text-mocha-pink font-bold">M  J</span><span class="text-mocha-mauve">         |</span>
+<span class="text-mocha-green">   __|___________________|__</span>
+<span class="text-mocha-rosewater">  (_________________________)</span></pre>
+            <div class="mt-3 text-mocha-pink font-bold text-sm sm:text-base">
+              🎂 ¡Feliz cumpleaños, MJ! 🎂
+            </div>
+            <div class="text-xs text-mocha-subtext mt-1">
+              Renderizado completado: 100% amor y 0% calorías.
+            </div>
+          </div>
+        `);
+      },
+
+      gracias: () => {
+        appendBlock(`
+          <div class="bg-mocha-mantle/80 border border-mocha-green/40 rounded-xl p-4 space-y-2">
+            <div class="text-mocha-green font-bold">💚 Gracias por ser tú</div>
+            <p class="text-mocha-text leading-relaxed">
+              "Me gusta que contigo no tengo que ocultarme ni poner filtros; puedo ser simplemente quien soy, igual que con mi familia. Tener una amistad así no se encuentra todos los días, y te lo agradezco de corazón."
+            </p>
+          </div>
+        `);
+      },
+
+      resiliencia: () => {
+        appendBlock(`
+          <div class="bg-mocha-mantle/80 border border-mocha-rosewater/40 rounded-xl p-4 space-y-2">
+            <div class="text-mocha-rosewater font-bold">✦ Sobre tu fuerza</div>
+            <p class="text-mocha-text leading-relaxed">
+              "Eres una chica increíblemente perseverante y resiliente. Ante todas las adversidades que te ha puesto y te sigue poniendo la vida, siempre encuentras la forma de salir adelante y afrontar las cosas de la mejor manera posible. Admiro muchísimo eso de ti."
+            </p>
+          </div>
+        `);
+      },
+
+      carta: () => {
+        launchConfetti(140);
+        playCelebrationChime();
+        appendBlock(`
+          <div class="rounded-2xl p-[1.5px] bg-gradient-to-br from-mocha-pink via-mocha-mauve to-mocha-sky shadow-lg">
+            <div class="bg-mocha-mantle rounded-[14px] p-5 sm:p-6 space-y-3">
+              <div class="flex items-center justify-between border-b border-mocha-surface0 pb-2">
+                <span class="text-mocha-pink font-bold text-sm sm:text-base">💌 Carta para María José</span>
+                <span class="text-[11px] text-mocha-subtext">v_nueva_etapa.txt</span>
+              </div>
+              <p class="text-mocha-rosewater font-semibold">Mi querida MJ,</p>
+              <p class="text-mocha-text leading-relaxed">
+                Quiero decirte muchas cosas y, a la vez, siento que las palabras no alcanzan para expresarlo todo. Te deseo lo mejor en este nuevo año de vida: que tu plan de vida siga en camino, que nunca dejes de crear cosas increíbles y que todo lo que venga sea siempre para tu bien.
+              </p>
+              <p class="text-mocha-pink font-bold">
+                ¡Feliz cumpleaños! Te quiero mucho.
+              </p>
+              <p class="text-right text-mocha-mauve font-semibold italic pt-1">
+                — Tu amigo
+              </p>
+            </div>
+          </div>
+        `);
+      },
+
+      npc: () => {
+        playBeep(330, 0.08, 0.04);
+        setTimeout(() => playBeep(660, 0.12, 0.04), 90);
+        appendBlock(`
+          <div class="bg-mocha-red/10 border border-mocha-red/40 rounded-xl p-4 space-y-1">
+            <div class="text-mocha-red font-bold">⚠ Error 404:</div>
+            <p class="text-mocha-text">
+              No eres un NPC, eres la <span class="text-mocha-pink font-bold">protagonista</span> de este servidor.
+            </p>
+          </div>
+        `);
+      },
+
+      clear: () => {
+        outputEl.innerHTML = '';
+        appendBlock(`
+          <div class="text-mocha-subtext text-xs italic">
+            Pantalla limpiada. Escribe <span class="text-mocha-sky font-semibold">help</span> para ver los comandos disponibles.
+          </div>
+        `);
+      },
+    };
+
+    // Alias
+    commands.ayuda = commands.help;
+    commands.felizcumple = commands.carta;
+
+    // =========================================================================
+    // 5. PROCESADOR DE COMANDOS Y EVENTOS
+    // =========================================================================
+    function executeCommand(rawInput) {
+      const cleaned = rawInput.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (!cleaned) return;
+
+      commandHistory.push(rawInput.trim());
+      historyIndex = commandHistory.length;
+
+      appendPromptLine(rawInput.trim());
+      playBeep(520, 0.04, 0.025);
+
+      if (Object.prototype.hasOwnProperty.call(commands, cleaned)) {
+        commands[cleaned]();
+      } else {
+        appendBlock(`
+          <div class="text-mocha-red">
+            Comando no encontrado. Escribe <span class="text-mocha-sky font-semibold">'help'</span> para ver las opciones (o <span class="text-mocha-mauve font-semibold">'npc'</span> si te atreves).
+          </div>
+        `);
+      }
+    }
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const value = inputEl.value;
+      inputEl.value = '';
+      executeCommand(value);
+    });
+
+    // Historial con flechas arriba/abajo
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (historyIndex > 0) {
+          historyIndex--;
+          inputEl.value = commandHistory[historyIndex];
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (historyIndex < commandHistory.length - 1) {
+          historyIndex++;
+          inputEl.value = commandHistory[historyIndex];
+        } else {
+          historyIndex = commandHistory.length;
+          inputEl.value = '';
+        }
+      }
+    });
+
+    // Clic en chips de comandos rápidos
+    document.querySelectorAll('[data-cmd]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const cmd = btn.getAttribute('data-cmd');
+        executeCommand(cmd);
+        inputEl.focus();
+      });
+    });
+
+    // =========================================================================
+    // 6. SECUENCIA DE ARRANQUE (BOOT SEQUENCE)
+    // =========================================================================
+    function runBootSequence() {
+      const bootLines = [
+        `<span class="text-mocha-mauve font-semibold">[UnrealEngine 5.4]</span> Inicializando asset: <span class="text-mocha-pink">MJ_Birthday_Edition.uasset</span>...`,
+        `<span class="text-mocha-subtext">&gt;</span> Cargando shaders pastel... <span class="text-mocha-green font-bold">OK</span>`,
+        `<span class="text-mocha-subtext">&gt;</span> Verificando estado de NPC... <span class="text-mocha-sky font-bold">ONLINE</span>`,
+        `<span class="text-mocha-subtext">&gt;</span> ¡Listo! Escribe <span class="text-mocha-yellow font-bold">'help'</span> para ver los comandos disponibles.<span class="cursor-blink text-mocha-pink ml-1">▊</span>`,
+      ];
+
+      bootLines.forEach((line, index) => {
+        setTimeout(() => {
+          appendBlock(`<div>${line}</div>`);
+        }, index * 420);
+      });
+    }
+
+    window.addEventListener('load', () => {
+      runBootSequence();
+      inputEl.focus();
+    });
+  </script>
+</body>
+</html>
